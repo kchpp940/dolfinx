@@ -742,8 +742,9 @@ class TestLightweightAdaptivePipelineContract:
             _ = uh.x.array[i * bs : (i + 1) * bs]
 
         cell_im = msh.topology.index_map(tdim)
-        num_cells_local = cell_im.size_local
-        error_indicator = np.ones(num_cells_local, dtype=np.float64)
+        num_cells = cell_im.size_local + cell_im.num_ghosts
+        error_indicator = np.zeros(num_cells, dtype=np.float64)
+        error_indicator[:cell_im.size_local] = np.ones(cell_im.size_local, dtype=np.float64)
 
         theta = 0.5
         marked_cells = mark_maximum(error_indicator, theta, msh.comm)
@@ -759,9 +760,9 @@ class TestLightweightAdaptivePipelineContract:
             assert isinstance(edges_to_refine, np.ndarray)
             assert edges_to_refine.dtype == np.int32
 
-            msh_refined, _, _ = refine(msh, edges_to_refine)
+            msh_refined, _, _ = refine(msh, edges_to_refine, option=RefinementOption.parent_cell)
         else:
-            msh_refined, _, _ = refine(msh)
+            msh_refined, _, _ = refine(msh, option=RefinementOption.parent_cell)
 
         assert msh_refined is not None
         assert msh_refined.topology.dim == tdim
@@ -978,8 +979,9 @@ class TestFullAdaptivePipelineWithPetscContract:
             _ = uh.x.array[i * bs : (i + 1) * bs]
 
         cell_im = msh.topology.index_map(tdim)
-        num_cells_local = cell_im.size_local
-        error_indicator = np.ones(num_cells_local, dtype=np.float64)
+        num_cells = cell_im.size_local + cell_im.num_ghosts
+        error_indicator = np.zeros(num_cells, dtype=np.float64)
+        error_indicator[:cell_im.size_local] = np.ones(cell_im.size_local, dtype=np.float64)
 
         theta = 0.5
         marked_cells = mark_maximum(error_indicator, theta, msh.comm)
@@ -995,9 +997,9 @@ class TestFullAdaptivePipelineWithPetscContract:
             assert isinstance(edges_to_refine, np.ndarray)
             assert edges_to_refine.dtype == np.int32
 
-            msh_refined, _, _ = refine(msh, edges_to_refine)
+            msh_refined, _, _ = refine(msh, edges_to_refine, option=RefinementOption.parent_cell)
         else:
-            msh_refined, _, _ = refine(msh)
+            msh_refined, _, _ = refine(msh, option=RefinementOption.parent_cell)
 
         assert msh_refined is not None
         assert msh_refined.topology.dim == tdim

@@ -30,4 +30,4 @@ def test_mark_maximum(theta: float, dtype: np.dtype) -> None:
 
     msh.topology.create_entities(1)
     marked_edges = mesh.compute_incident_entities(msh.topology, marked_cells, tdim, 1)
-    mesh.refine(msh, marked_edges)
+    mesh.refine(msh, marked_edges, option=mesh.RefinementOption.parent_cell)

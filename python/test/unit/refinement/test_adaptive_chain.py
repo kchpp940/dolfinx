@@ -209,7 +209,7 @@ def test_adaptive_chain_with_ghost_modes(ghost_mode):
     for edge_idx in marked_edges:
         assert edge_idx < num_edges_with_ghosts
 
-    refined_mesh, _, _ = mesh.refine(msh, marked_edges)
+    refined_mesh, _, _ = mesh.refine(msh, marked_edges, option=mesh.RefinementOption.parent_cell)
 
     assert refined_mesh is not None
 
