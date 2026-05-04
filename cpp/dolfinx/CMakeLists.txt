@@ -19,6 +19,7 @@ set(DOLFINX_DIRS
     mesh
     nls
     refinement
+    adaptivity
 )
 
 # Add source to dolfinx target, and get sets of header files

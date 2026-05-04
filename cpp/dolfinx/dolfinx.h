@@ -7,6 +7,7 @@ namespace dolfinx
 
 // DOLFINx interface
 
+#include <dolfinx/adaptivity/dolfinx_adaptivity.h>
 #include <dolfinx/common/dolfinx_common.h>
 #include <dolfinx/fem/dolfinx_fem.h>
 #include <dolfinx/geometry/dolfinx_geometry.h>
