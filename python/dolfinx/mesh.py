@@ -74,6 +74,7 @@ __all__ = [
     "locate_entities",
     "locate_entities_boundary",
     "mark_maximum",
+    "mark_and_refine",
     "meshtags",
     "meshtags_from_entities",
     "refine",
@@ -756,6 +757,101 @@ def refine(
     # in the ufl_cargo
     ufl_domain = ufl.Mesh(msh._ufl_domain.ufl_coordinate_element())  # type: ignore
     return Mesh(mesh1, ufl_domain), parent_cell, parent_facet
+
+
+def mark_and_refine(
+    msh: Mesh,
+    cell_marker: npt.NDArray[np.floating],
+    theta: float,
+    comm: _MPI.Comm | None = None,
+    partitioner: Callable | IdentityPartitionerPlaceholder = IdentityPartitionerPlaceholder(),
+    option: RefinementOption = RefinementOption.parent_cell,
+) -> tuple[Mesh, npt.NDArray[np.int32] | None, npt.NDArray[np.int8] | None]:
+    """Mark cells based on an error indicator and refine the mesh.
+
+    This convenience function encapsulates the common adaptive refinement
+    workflow:
+
+    1. Mark cells using :func:`mark_maximum` with the given error indicator
+    2. Ensure edge entities exist in the mesh topology
+    3. Convert marked cell indices to edge indices using :func:`compute_incident_entities`
+    4. Call :func:`refine` to perform the mesh refinement
+
+    Args:
+        msh: The mesh to refine.
+        cell_marker: Cell-wise error indicator array. Should have shape
+            ``(num_cells,)`` where ``num_cells`` is the number of local
+            cells (including ghost cells).
+        theta: Threshold parameter for marking. Should satisfy ``0 < theta < 1``.
+            Cells with ``cell_marker[i] >= theta * max(cell_marker)`` will be marked.
+        comm: MPI communicator for computing the global maximum of ``cell_marker``.
+            If ``None`` (default), uses ``msh.comm``.
+        partitioner: Partitioner for the refined mesh. See :func:`refine`.
+        option: Controls whether parent cells and/or parent facets are computed.
+            See :func:`refine`.
+
+    Returns:
+        A tuple containing:
+        - The refined mesh
+        - (Optional) array mapping each refined cell to its parent cell index
+        - (Optional) array mapping each refined facet to its parent facet index
+
+    Note:
+        This function does not modify the original mesh ``msh``.
+        The cell_marker should include values for all local cells, including
+        ghost cells (if any). The marker values for ghost cells are not used
+        in the marking decision, but the array must be sized correctly.
+
+    Example:
+        >>> from dolfinx import mesh, fem
+        >>> from dolfinx.fem.petsc import LinearProblem
+        >>> import ufl
+        >>> import numpy as np
+        >>> from mpi4py import MPI
+        >>>
+        >>> # Create mesh and solve
+        >>> msh = mesh.create_unit_square(MPI.COMM_WORLD, 8, 8)
+        >>> V = fem.functionspace(msh, ("Lagrange", 1))
+        >>> u, v = ufl.TrialFunction(V), ufl.TestFunction(V)
+        >>> a = ufl.inner(ufl.grad(u), ufl.grad(v)) * ufl.dx
+        >>> L = ufl.inner(1.0, v) * ufl.dx
+        >>> bc = fem.dirichletbc(fem.Constant(msh, 0.0),
+        ...     fem.locate_dofs_topological(V, 1,
+        ...     mesh.locate_entities_boundary(msh, 1,
+        ...     lambda x: np.isclose(x[0], 0) | np.isclose(x[0], 1)
+        ...               | np.isclose(x[1], 0) | np.isclose(x[1], 1)))))
+        >>> uh = LinearProblem(a, L, bcs=[bc]).solve()
+        >>>
+        >>> # Compute cell-wise error indicator (simple example)
+        >>> tdim = msh.topology.dim
+        >>> cell_map = msh.topology.index_map(tdim)
+        >>> num_cells = cell_map.size_local + cell_map.num_ghosts
+        >>> error_indicator = np.zeros(num_cells, dtype=np.float64)
+        >>> grad_uh = ufl.grad(uh)
+        >>> for cell in range(cell_map.size_local):
+        ...     error_indicator[cell] = fem.assemble_scalar(fem.form(
+        ...         ufl.inner(grad_uh, grad_uh) * ufl.dx(subdomain_data=[cell])))
+        >>>
+        >>> # Mark and refine (uses msh.comm automatically)
+        >>> msh_refined, parent_cell, _ = mesh.mark_and_refine(
+        ...     msh, error_indicator, theta=0.3)
+        >>>
+        >>> # Or explicitly pass comm for compatibility
+        >>> msh_refined2, _, _ = mesh.mark_and_refine(
+        ...     msh, error_indicator, theta=0.3, comm=msh.comm)
+    """
+    if comm is None:
+        comm = msh.comm
+
+    tdim = msh.topology.dim
+
+    marked_cells = mark_maximum(cell_marker, theta, comm)
+
+    msh.topology.create_entities(1)
+
+    marked_edges = compute_incident_entities(msh.topology, marked_cells, tdim, 1)
+
+    return refine(msh, marked_edges, partitioner, option)
 
 
 def create_mesh(
