@@ -71,7 +71,6 @@ nanobind_add_module(
   dolfinx/wrappers/mesh.cpp
   dolfinx/wrappers/petsc.cpp
   dolfinx/wrappers/refinement.cpp
-  dolfinx/wrappers/adaptivity.cpp
 )
 target_include_directories(cpp PRIVATE ${SUPERLU_DIST_INCLUDE_DIRS})
 

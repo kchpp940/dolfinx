@@ -29,7 +29,7 @@ except ImportError:
 
 from dolfinx import common
 from dolfinx import cpp as _cpp
-from dolfinx import adaptivity, fem, geometry, graph, io, jit, la, log, mesh, nls, plot
+from dolfinx import fem, geometry, graph, io, jit, la, log, mesh, nls, plot
 
 from dolfinx.common import (
     git_commit_hash,
@@ -68,7 +68,6 @@ def get_include(user=False):
 
 
 __all__ = [
-    "adaptivity",
     "fem",
     "common",
     "geometry",

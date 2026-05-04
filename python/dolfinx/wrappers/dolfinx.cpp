@@ -23,7 +23,6 @@ void io(nb::module_& m);
 void la(nb::module_& m);
 void mesh(nb::module_& m);
 void refinement(nb::module_& m);
-void adaptivity(nb::module_& m);
 } // namespace dolfinx_wrappers
 
 NB_MODULE(cpp, m)
@@ -72,11 +71,6 @@ NB_MODULE(cpp, m)
   // Create refinement submodule
   nb::module_ refinement = m.def_submodule("refinement", "Refinement module");
   dolfinx_wrappers::refinement(refinement);
-
-  // Create adaptivity submodule
-  nb::module_ adaptivity = m.def_submodule("adaptivity",
-                                             "Adaptive error diagnostics module");
-  dolfinx_wrappers::adaptivity(adaptivity);
 
 #if defined(HAS_PETSC) && defined(HAS_PETSC4PY)
   // PETSc-specific wrappers
